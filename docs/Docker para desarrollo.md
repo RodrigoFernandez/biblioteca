@@ -10,7 +10,7 @@
 |---------|-----|
 | `Dockers/desa/Dockerfile` | Imagen base: Python 3.11 slim + OpenCV + Pyzbar + PaddleOCR |
 | `Dockers/desa/docker-compose.yml` | Servicios `api` y `bot` con volúmenes para live reload |
-| `Dockers/desa/.dockerignore` | Excluye `.git`, `__pycache__`, `.env` del context de build |
+| `.dockerignore` (raíz) | Excluye `.git`, `__pycache__`, `*.pyc`, `.env`, `.venv` del context de build |
 
 ## Uso
 
@@ -28,7 +28,7 @@ BIBLIOTECA_TELEGRAM_BOT_TOKEN=tu_token_aqui
 docker compose -f Dockers/desa/docker-compose.yml build
 ```
 
-La primera vez instala system deps + Python packages (incluyendo PaddleOCR, que es pesado). Reconstruir solo hace falta si cambian las dependencias en `pyproject.toml`.
+La primera vez instala system deps + Python packages (incluyendo PaddleOCR, que es pesado). Reconstruir hace falta si cambian las dependencias en `pyproject.toml` o en `uv.lock` (el Dockerfile copia ambos y usa `uv sync --frozen`).
 
 ### 3. Levantar servicios
 
@@ -130,7 +130,7 @@ Es el único `.env` que se usa (el compose lo referencia vía `env_file: ../../.
 podman compose -f Dockers/desa/docker-compose.yml build
 ```
 
-Reconstruir solo hace falta si cambian las dependencias en `pyproject.toml`.
+Reconstruir hace falta si cambian las dependencias en `pyproject.toml` o en `uv.lock` (ver nota de Docker arriba).
 
 #### 3. Levantar servicios
 

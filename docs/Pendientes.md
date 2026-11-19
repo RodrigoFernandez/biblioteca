@@ -25,7 +25,7 @@
 ### API
 - [x] Endpoint GET `/api/books` para listar libros registrados
 - [x] Endpoint GET `/api/books/{id}` para detalle
-- [ ] Endpoint DELETE `/api/books/{id}`
+- [x] Endpoint DELETE `/api/books/{id}`
 - [ ] Paginación en listado
 - [ ] Endpoint GET `/api/books/report.pdf` — reporte PDF de libros con **ReportLab** (`platypus.SimpleDocTemplate` + `Table`), sobre el listado de libros
 
@@ -33,7 +33,19 @@
 - [ ] Comando `/listar` para ver libros registrados
 - [ ] Comando `/buscar <término>` para búsqueda por título/autor/ISBN
 - [ ] Botones inline para confirmar o descartar antes de persistir
-- [ ] Soporte para envío de múltiples fotos en un solo mensaje (no solo una por vez)
+- [ ] Agrupar fotos enviadas como álbum en un solo mensaje (`media_group_id`) (hoy se acumulan fotos sueltas y se procesan con `/listo`)
+
+### Prueba local del bot (2 terminales)
+
+- [ ] Crear un bot de prueba aparte con @BotFather (`/newbot`, username `biblioteca_test_<usuario>_bot`); es el único paso que requiere Telegram: no necesita servidor, dominio ni IP pública porque usa polling. Token solo en el `.env` de la raíz (o exportado en la sesión), nunca en el repo. Al terminar se revoca con `/revoke`.
+- [ ] Verificar el token: `curl -s https://api.telegram.org/bot<TOKEN>/getMe`
+- [ ] Instalar `uv sync --extra ocr` (obligatorio): las imágenes se prueban por su título, no por código de barras; sin barcode el pipeline va a `ocr_text()` y sin `paddleocr` la API responde 500. La primera inferencia descarga modelos (~15-20 s).
+- [ ] Terminal 1: `uv run uvicorn app.api:app --reload` — API en `localhost:8000`, BD `./biblioteca.db`, imágenes en `storage/images`.
+- [ ] Terminal 2: `set -a; source .env; set +a; uv run python -m app.bot` — `BIBLIOTECA_API_BASE_URL` ya apunta a `http://127.0.0.1:8000`; esperar el log `Bot started — polling`.
+- [ ] En el chat privado del bot de prueba: `/nuevo` → enviar fotos reales que contengan el **nombre del libro** (p. ej. `tests/fixtures/matematica_discreta/*.jpg`), sin asumir código de barras ni ISBN impreso → `/listo`. Esperado: "Libro registrado" con `Titulo` detectado; `ISBN: No detectado` es válido si ninguna foto trae ISBN. Revisar también `curl -s localhost:8000/api/books`.
+- [ ] Si alguna foto trae el ISBN **impreso** (sin código de barras), verificar que `extract_isbn` lo persiste; solo si hay código de barras se consulta Open Library y hace falta internet (`lookup_open_library` no maneja errores de red).
+- [ ] Probar `/cancel` y una imagen inválida (esperado `400`, sin persistencia).
+- [ ] Cerrar con Ctrl+C en ambas terminales; solo un polling por token: parar el de prueba antes de levantar el bot definitivo.
 
 ### Testing
 - [x] Tests de integración para el endpoint (TestClient de FastAPI)

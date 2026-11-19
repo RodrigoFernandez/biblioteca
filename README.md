@@ -22,7 +22,7 @@ app/
   models.py      # Book model
   schemas.py     # Pydantic schemas
   services.py    # Pipeline: barcode -> Open Library -> OCR (+ ISBN desde texto)
-  api.py         # FastAPI endpoints: process-image, listado, detalle
+  api.py         # FastAPI endpoints: process-image, listado, detalle, delete
   bot.py         # Telegram ConversationHandler
 Dockers/desa/    # Docker para desarrollo (compose + Dockerfile)
 storage/images/  # Imagenes guardadas (UUID .webp)
@@ -90,7 +90,9 @@ uv run pytest tests/ -v
 # Lint
 uv run ruff check app/
 
-# Primera migracion
+# Alembic está configurado pero aún no hay revisiones: las tablas las crea
+# el lifespan de la API con Base.metadata.create_all al arrancar.
+# Para empezar a versionar el esquema:
 uv run alembic revision --autogenerate -m "init"
 uv run alembic upgrade head
 ```
@@ -118,6 +120,6 @@ Cobertura actual (`tests/test_services.py`):
 - `test_extract_structured_data_skips_numeric_lines` — lineas numericas no se toman como titulo
 - `test_lookup_open_library` — consulta a Open Library (mockeada) y caso de no-encontrado
 
-`tests/test_api.py`: integracion de los endpoints `process-image`, `GET /api/books` y `GET /api/books/{id}` (pipeline completo con mocks). Incluye `400` cuando la imagen no es decodificable (sin persistencia).
+`tests/test_api.py`: integracion de `process-image`, `GET /api/books`, `GET /api/books/{id}` y `DELETE /api/books/{id}` (pipeline completo con mocks). Incluye `400` cuando la imagen no es decodificable (sin persistencia) y los tests de DELETE: borra registro + archivo, 404 y archivo faltante igual borra el registro.
 
 `tests/test_fixtures.py`: procesa las fotos reales de `tests/fixtures/` (2 libros x 3 fotos) y verifica que se extrae el ISBN. Requiere el extra `[ocr]` (PaddleOCR); **se salta** si no esta instalado — correrlos dentro del contenedor Docker o con `uv sync --extra ocr`.

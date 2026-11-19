@@ -131,11 +131,11 @@ WantedBy=multi-user.target
 
 ### 2.8 Respaldo de datos
 
-Los libros, la base SQLite y las imágenes se guardan en el volumen Docker `storage_data`, que persiste entre reinicios de contenedores pero **no** se elimina solo si borrás el proyecto. Para respaldar:
+Los datos viven en dos lugares: las imágenes en el volumen Docker `storage_data` (montado en `/app/storage`) y la base SQLite con los libros en el bind mount `./data/biblioteca.db` del host. Ambos persisten entre reinicios de contenedores pero **no** se eliminan solos si borrás el proyecto. Para respaldar los dos a la vez:
 
 ```bash
-docker run --rm -v biblioteca_storage_data:/data -v $(pwd):/backup \
-  alpine tar czf /backup/storage_backup.tar.gz /data
+docker run --rm -v biblioteca_storage_data:/storage -v $(pwd)/data:/data -v $(pwd):/backup \
+  alpine tar czf /backup/biblioteca_backup.tar.gz -C / storage data
 ```
 
 ## Notas
