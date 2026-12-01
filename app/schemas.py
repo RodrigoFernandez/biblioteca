@@ -10,6 +10,10 @@ class BookBase(BaseModel):
     isbn: str | None = None
 
 
+class BookCreate(BookBase):
+    image_path: str
+
+
 class BookResponse(BookBase):
     id: str
     image_path: str
@@ -20,9 +24,19 @@ class BookResponse(BookBase):
 
 class ListBooksResponse(BaseModel):
     books: list[BookResponse]
+    total: int
+    limit: int
+    offset: int
+    has_more: bool
 
 
 class ImageProcessResponse(BaseModel):
     success: bool
     book: BookResponse | None = None
+    message: str
+
+
+class ScanResponse(BaseModel):
+    success: bool
+    book: BookCreate | None = None
     message: str

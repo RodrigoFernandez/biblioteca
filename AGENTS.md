@@ -22,7 +22,7 @@ app/
   models.py      # Book ORM model
   schemas.py     # Pydantic response/request models
   services.py    # Image processing pipeline + Open Library lookup
-  api.py         # FastAPI app + endpoints: POST /api/books/process-image, GET /api/books, GET /api/books/{id}, DELETE /api/books/{id}
+  api.py         # FastAPI app + endpoints: POST /api/books/process-image, POST /api/books/scan, POST /api/books, GET /api/books (q/limit/offset), GET /api/books/{id}, DELETE /api/books/{id}, DELETE /api/images
   bot.py         # Telegram bot with ConversationHandler (/nuevo)
 Dockers/desa/   # Docker dev: docker-compose.yml + Dockerfile
 scripts/pc      # Wrapper podman compose: source .env + comandos (build/up/down/api/background)

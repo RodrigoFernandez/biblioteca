@@ -21,6 +21,8 @@ Enviá a BotFather `/setcommands` y elegí tu bot. Pegá:
 nuevo - Registrar un libro enviando fotos
 listo - Procesar las fotos enviadas
 cancel - Cancelar la operacion
+listar - Ver los libros registrados
+buscar - Buscar libros por titulo, autor o ISBN
 ```
 
 ### 1.3 Opcionales
@@ -144,3 +146,5 @@ docker run --rm -v biblioteca_storage_data:/storage -v $(pwd)/data:/data -v $(pw
 - **PaddleOCR (API 3.x):** la primera inferencia tarda ~15-20s (descarga ~3 modelos). Las siguientes son más rápidas.
 - Si la API responde error (p. ej. `400` por imagen no decodificable), el bot muestra el motivo (`detail` o `message`).
 - El bot responde por cada foto; enviar varias fotos y cerrar con `/listo` procesa todas. Cualquier cosa se cancela con `/cancel`.
+- Al procesar, cada foto se **escanea sin guardar** y se muestra con botones `Confirmar` / `Descartar`. El libro se persiste recién al confirmar; al descartar se borra la imagen temporal.
+- `/listar` muestra todos los libros registrados; `/buscar <término>` filtra por titulo, autor o ISBN (sin distinguir mayusculas).
