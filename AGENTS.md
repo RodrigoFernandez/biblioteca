@@ -23,11 +23,12 @@ app/
   schemas.py     # Pydantic response/request models
   services.py    # Image processing pipeline + Open Library lookup
   api.py         # FastAPI app + endpoints: POST /api/books/process-image, POST /api/books/scan, POST /api/books, GET /api/books (q/limit/offset), GET /api/books/{id}, DELETE /api/books/{id}, DELETE /api/images
-  bot.py         # Telegram bot with ConversationHandler (/nuevo)
+  bot.py         # Telegram bot: ConversationHandler (/nuevo->/listo) + /listar, /buscar, /eliminar, /cancelar (listado paginado con botones, edición previa a confirmar)
+  cleanup.py     # Barrido de imagenes huerfanas: startup de la API + `python -m app.cleanup`
 Dockers/desa/   # Docker dev: docker-compose.yml + Dockerfile
 scripts/pc      # Wrapper podman compose: source .env + comandos (build/up/down/api/background)
 .env            # Raíz: único archivo de env (no versionado)
-tests/          # pytest: unit (services), integracion (api/bot), fixtures con fotos reales
+tests/          # pytest: unit (services), integracion (api/bot), cleanup, fixtures con fotos reales
 ```
 
 ## Run commands
@@ -50,7 +51,8 @@ docker compose -f Dockers/desa/docker-compose.yml run --rm api uv run pytest tes
 BIBLIOTECA_TELEGRAM_BOT_TOKEN=xxx uv run uvicorn app.api:app --reload
 BIBLIOTECA_TELEGRAM_BOT_TOKEN=xxx uv run python -m app.bot
 uv run pytest tests/ -v
-uv run ruff check app/
+uv run ruff check app/ tests/
+uv run python -m app.cleanup
 uv run alembic revision --autogenerate -m "description"
 uv run alembic upgrade head
 ```

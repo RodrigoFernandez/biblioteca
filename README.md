@@ -22,12 +22,13 @@ app/
   models.py      # Book model
   schemas.py     # Pydantic schemas
   services.py    # Pipeline: barcode -> Open Library -> OCR (+ ISBN desde texto)
-  api.py         # FastAPI endpoints: process-image, listado, detalle, delete
-  bot.py         # Telegram ConversationHandler
+  api.py         # FastAPI: process-image/scan, alta de libros, listado paginado, detalle, deletes
+  bot.py         # Telegram: /nuevo /listo /cancel /listar /buscar /eliminar /cancelar (listado paginado, edición)
+  cleanup.py     # Barrido de imagenes huerfanas (startup + python -m app.cleanup)
 Dockers/desa/    # Docker para desarrollo (compose + Dockerfile)
 storage/images/  # Imagenes guardadas (UUID .webp)
 data/            # SQLite persistente (bind mount en el host)
-tests/           # Unit + integracion, fixtures con fotos reales de libros
+tests/           # Unit, integracion (API/bot) y cleanup, fixtures con fotos reales de libros
 ```
 
 ## Para correr
@@ -88,7 +89,7 @@ BIBLIOTECA_TELEGRAM_BOT_TOKEN=tu_token uv run python -m app.bot
 uv run pytest tests/ -v
 
 # Lint
-uv run ruff check app/
+uv run ruff check app/ tests/
 
 # Alembic está configurado pero aún no hay revisiones: las tablas las crea
 # el lifespan de la API con Base.metadata.create_all al arrancar.
@@ -96,6 +97,20 @@ uv run ruff check app/
 uv run alembic revision --autogenerate -m "init"
 uv run alembic upgrade head
 ```
+
+### Comandos del bot
+
+| Comando | Qué hace |
+|---------|----------|
+| `/nuevo` | Inicia el registro de un libro (enviar fotos) |
+| `/listo` | Procesa las fotos y muestra `Confirmar` / `Descartar` / `Editar` por cada una |
+| `/cancel` | Cancela el flujo en curso |
+| `/cancelar` | Cancela la edición de un campo |
+| `/listar` | Lista los libros registrados (paginado con botones) |
+| `/buscar <término>` | Busca por titulo, autor o ISBN (paginado con botones) |
+| `/eliminar <id>` | Borra un libro y su imagen (el id aparece en `/listar`) |
+
+Cuando un listado no entra en un mensaje, `/listar` y `/buscar` muestran botones `⬅ Anterior` / `Siguiente ➡`.
 
 ## Tests
 
@@ -109,7 +124,7 @@ uv run pytest tests/ -v
 uv run ruff check app/ tests/
 ```
 
-Cobertura actual (`tests/test_services.py`):
+`tests/test_services.py`:
 
 - `test_save_image_rejects_invalid_data` — datos no decodificables: `ValueError`, no se guarda basura
 - `test_save_image_resizes_and_compresses_real_photos` — fotos reales: max 600px, WebP y ≥10x de compresion
@@ -120,6 +135,10 @@ Cobertura actual (`tests/test_services.py`):
 - `test_extract_structured_data_skips_numeric_lines` — lineas numericas no se toman como titulo
 - `test_lookup_open_library` — consulta a Open Library (mockeada) y caso de no-encontrado
 
-`tests/test_api.py`: integracion de `process-image`, `GET /api/books`, `GET /api/books/{id}` y `DELETE /api/books/{id}` (pipeline completo con mocks). Incluye `400` cuando la imagen no es decodificable (sin persistencia) y los tests de DELETE: borra registro + archivo, 404 y archivo faltante igual borra el registro.
+`tests/test_api.py`: integracion de `process-image`, `scan`, `POST /api/books`, `GET /api/books` (incluye `q`/paginacion), `GET /api/books/{id}`, `DELETE /api/books/{id}` y `DELETE /api/images` (pipeline completo con mocks). Incluye `400` cuando la imagen no es decodificable (sin persistencia) y los tests de DELETE: borra registro + archivo, 404 y archivo faltante igual borra el registro.
+
+`tests/test_bot.py`: handlers con fakes (sin Telegram real ni red): flujo `/nuevo`→fotos→`/listo`, confirmar/descartar, edición de campos antes de confirmar, `/listar`, `/buscar`, `/eliminar`, paginacion (`Siguiente`/`Anterior`, lista vencida) y errores de red/HTTP.
+
+`tests/test_cleanup.py`: borra solo imagenes huerfanas mas viejas que el umbral y conserva las referenciadas y las recientes.
 
 `tests/test_fixtures.py`: procesa las fotos reales de `tests/fixtures/` (2 libros x 3 fotos) y verifica que se extrae el ISBN. Requiere el extra `[ocr]` (PaddleOCR); **se salta** si no esta instalado — correrlos dentro del contenedor Docker o con `uv sync --extra ocr`.

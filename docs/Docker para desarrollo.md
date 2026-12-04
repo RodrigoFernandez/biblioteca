@@ -66,7 +66,7 @@ docker compose -f Dockers/desa/docker-compose.yml logs -f
 docker compose -f Dockers/desa/docker-compose.yml run --rm api uv run pytest tests/ -v
 
 # Lint
-docker compose -f Dockers/desa/docker-compose.yml run --rm api uv run ruff check app/
+docker compose -f Dockers/desa/docker-compose.yml run --rm api uv run ruff check app/ tests/
 
 # Shell dentro del contenedor
 docker compose -f Dockers/desa/docker-compose.yml run --rm api bash
@@ -159,7 +159,7 @@ podman compose -f Dockers/desa/docker-compose.yml logs -f
 podman compose -f Dockers/desa/docker-compose.yml run --rm api uv run pytest tests/ -v
 
 # Lint
-podman compose -f Dockers/desa/docker-compose.yml run --rm api uv run ruff check app/
+podman compose -f Dockers/desa/docker-compose.yml run --rm api uv run ruff check app/ tests/
 
 # Shell dentro del contenedor
 podman compose -f Dockers/desa/docker-compose.yml run --rm api bash

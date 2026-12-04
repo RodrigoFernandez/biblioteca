@@ -23,6 +23,8 @@ listo - Procesar las fotos enviadas
 cancel - Cancelar la operacion
 listar - Ver los libros registrados
 buscar - Buscar libros por titulo, autor o ISBN
+eliminar - Borrar un libro por id
+cancelar - Cancelar la edicion de un campo
 ```
 
 ### 1.3 Opcionales
@@ -146,5 +148,7 @@ docker run --rm -v biblioteca_storage_data:/storage -v $(pwd)/data:/data -v $(pw
 - **PaddleOCR (API 3.x):** la primera inferencia tarda ~15-20s (descarga ~3 modelos). Las siguientes son más rápidas.
 - Si la API responde error (p. ej. `400` por imagen no decodificable), el bot muestra el motivo (`detail` o `message`).
 - El bot responde por cada foto; enviar varias fotos y cerrar con `/listo` procesa todas. Cualquier cosa se cancela con `/cancel`.
-- Al procesar, cada foto se **escanea sin guardar** y se muestra con botones `Confirmar` / `Descartar`. El libro se persiste recién al confirmar; al descartar se borra la imagen temporal.
-- `/listar` muestra todos los libros registrados; `/buscar <término>` filtra por titulo, autor o ISBN (sin distinguir mayusculas).
+- Al procesar, cada foto se **escanea sin guardar** y se muestra con botones `Confirmar` / `Descartar` / `Editar`. El libro se persiste recién al confirmar; al descartar se borra la imagen temporal.
+- `Editar` permite corregir título, autor, editorial o ISBN antes de confirmar: elegí el campo, enviá el nuevo valor y el mismo mensaje se actualiza. `/cancelar` corta la edición.
+- `/listar` muestra todos los libros registrados; `/buscar <término>` filtra por titulo, autor o ISBN (sin distinguir mayusculas). Cada linea empieza con el id entre corchetes: `/eliminar <id>` borra el libro y su imagen.
+- Cuando hay más resultados de los que entran en un mensaje, `/listar` y `/buscar` muestran botones `⬅ Anterior` / `Siguiente ➡` para navegar las páginas.
