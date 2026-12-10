@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-ocr = ["paddleocr>=3.0", "paddlepaddle>=2.6"]
+ocr = ["rapidocr>=3.10", "onnxruntime>=1.20"]
 dev = ["pytest", "ruff"]
 
 [project.scripts]

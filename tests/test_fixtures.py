@@ -1,4 +1,4 @@
-"""Tests con fotos reales de libros. Requieren el extra [ocr] (paddleocr)."""
+"""Tests con fotos reales de libros. Requieren el extra [ocr] (rapidocr)."""
 
 from pathlib import Path
 
@@ -7,7 +7,7 @@ import pytest
 from app.config import settings
 from tests.test_api import client, db_session  # noqa: F401
 
-pytest.importorskip("paddleocr")
+pytest.importorskip("rapidocr")
 
 FIXTURES = Path(__file__).parent / "fixtures"
 EXPECTED_ISBN = {

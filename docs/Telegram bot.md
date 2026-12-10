@@ -83,7 +83,7 @@ docker compose -f Dockers/desa/docker-compose.yml build
 docker compose -f Dockers/desa/docker-compose.yml up -d
 ```
 
-- La primera construcción tarda (instala OpenCV + PaddleOCR, que es pesado).
+- La primera construcción tarda (instala OpenCV + RapidOCR/onnxruntime, que es pesado).
 - Se levantan dos servicios: `api` (FastAPI en `localhost:8000`) y `bot` (Telegram).
 - El bot se conecta a la API internamente vía `http://api:8000`.
 
@@ -145,7 +145,7 @@ docker run --rm -v biblioteca_storage_data:/storage -v $(pwd)/data:/data -v $(pw
 ## Notas
 
 - **Polling, no webhook:** el bot le pregunta a Telegram en bucle. No requiere dominio, IP pública ni port-forwarding — ideal para servidor casero.
-- **PaddleOCR (API 3.x):** la primera inferencia tarda ~15-20s (descarga ~3 modelos). Las siguientes son más rápidas.
+- **RapidOCR (PP-OCRv6):** la primera inferencia descarga modelos ONNX (decenas de MB) y tarda unos segundos; las siguientes son más rápidas (el engine se reutiliza).
 - Si la API responde error (p. ej. `400` por imagen no decodificable), el bot muestra el motivo (`detail` o `message`).
 - El bot responde por cada foto; enviar varias fotos y cerrar con `/listo` procesa todas. Cualquier cosa se cancela con `/cancel`.
 - Al procesar, cada foto se **escanea sin guardar** y se muestra con botones `Confirmar` / `Descartar` / `Editar`. El libro se persiste recién al confirmar; al descartar se borra la imagen temporal.

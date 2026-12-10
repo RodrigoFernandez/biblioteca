@@ -8,7 +8,7 @@
 
 | Archivo | Rol |
 |---------|-----|
-| `Dockers/desa/Dockerfile` | Imagen base: Python 3.11 slim + OpenCV + Pyzbar + PaddleOCR |
+| `Dockers/desa/Dockerfile` | Imagen base: Python 3.11 slim + OpenCV + Pyzbar + RapidOCR (onnxruntime) |
 | `Dockers/desa/docker-compose.yml` | Servicios `api` y `bot` con volúmenes para live reload |
 | `.dockerignore` (raíz) | Excluye `.git`, `__pycache__`, `*.pyc`, `.env`, `.venv` del context de build |
 
@@ -28,7 +28,7 @@ BIBLIOTECA_TELEGRAM_BOT_TOKEN=tu_token_aqui
 docker compose -f Dockers/desa/docker-compose.yml build
 ```
 
-La primera vez instala system deps + Python packages (incluyendo PaddleOCR, que es pesado). Reconstruir hace falta si cambian las dependencias en `pyproject.toml` o en `uv.lock` (el Dockerfile copia ambos y usa `uv sync --frozen`).
+La primera vez instala system deps + Python packages (incluyendo RapidOCR/onnxruntime, que es pesado). Reconstruir hace falta si cambian las dependencias en `pyproject.toml` o en `uv.lock` (el Dockerfile copia ambos y usa `uv sync --frozen`).
 
 ### 3. Levantar servicios
 
@@ -83,8 +83,8 @@ docker compose -f Dockers/desa/docker-compose.yml down
 - Todos los comandos usan `-f Dockers/desa/docker-compose.yml`. Podés crear un alias: `alias dc='docker compose -f Dockers/desa/docker-compose.yml'`
 - La base de datos SQLite se guarda en el bind mount `data/` (servicio `api`, con `BIBLIOTECA_DATABASE_URL=sqlite:///./data/biblioteca.db`), en `./data/biblioteca.db` del host; no desaparece al bajar los contenedores. Las imágenes quedan en el volumen `storage_data`.
 - Si agregás una dependencia nueva a `pyproject.toml`, corré `docker compose -f Dockers/desa/docker-compose.yml build` para actualizar la imagen.
-- PaddleOCR (API 3.x): la primera inferencia tarda más (~15-20s, descarga ~3 modelos: detección, reconocimiento y orientación de líneas). El código desactiva MKLDNN (`enable_mkldnn=False`) por un bug de paddlepaddle 3.3.x CPU; no reactivarlo sin subir paddlepaddle.
-- `tests/test_fixtures.py` (fotos reales con OCR) solo corre en el contenedor (tiene `paddleocr`); en el host sin el extra `[ocr]` se salta. Requiere memoria suficiente: con fotos de cámara a resolución completa y ~6GB RAM el contenedor puede morir de OOM.
+- RapidOCR (PP-OCRv6): la primera inferencia descarga modelos ONNX (decenas de MB) y tarda unos segundos; el engine se cachea para las siguientes.
+- `tests/test_fixtures.py` (fotos reales con OCR) corre en el contenedor y en el host con `uv sync --extra ocr` (rapidocr); se salta si el extra no está instalado.
 
 ## Con Podman
 

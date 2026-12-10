@@ -2,12 +2,12 @@
 
 ## Stack
 
-- **Runtime:** Python 3.11+
+- **Runtime:** Python 3.11–3.14 (el extra `[ocr]` usa RapidOCR/onnxruntime; PaddleOCR no tenía wheels para 3.14)
 - **API:** FastAPI + Uvicorn
 - **DB:** SQLite + SQLAlchemy 2.0 (async-safe with `check_same_thread=False`)
 - **Migrations:** Alembic
 - **Bot:** python-telegram-bot v20+ (async)
-- **Image processing:** OpenCV + Pyzbar (barcode), PaddleOCR (OCR, lazy-loaded)
+- **Image processing:** OpenCV + Pyzbar (barcode), RapidOCR (OCR, lazy-loaded)
 - **HTTP client:** httpx (async)
 - **Validation:** Pydantic v2
 - **Deps:** uv (pyproject.toml)
@@ -48,6 +48,8 @@ docker compose -f Dockers/desa/docker-compose.yml up api      # solo api
 docker compose -f Dockers/desa/docker-compose.yml run --rm api uv run pytest tests/ -v
 
 # Sin Docker/containers
+uv sync --extra dev        # pytest + ruff
+uv sync --extra ocr        # RapidOCR + onnxruntime (1ª vez baja modelos ONNX)
 BIBLIOTECA_TELEGRAM_BOT_TOKEN=xxx uv run uvicorn app.api:app --reload
 BIBLIOTECA_TELEGRAM_BOT_TOKEN=xxx uv run python -m app.bot
 uv run pytest tests/ -v
@@ -63,8 +65,8 @@ uv run alembic upgrade head
 - **Single `.env`:** Only the root `.env` exists (not versioned). The `podman compose` plugin needs the var exported/interpolated by the host — `scripts/pc` does `source .env`. The apt `podman-compose` package does NOT autoload `.env` for host interpolation; use `podman compose` (Docker Compose v2 plugin). Root `.dockerignore` excludes `.env` from the build context.
 - **Image storage:** UUID-named files in `storage/images/`, paths stored as strings in DB
 - **Image processing:** All images redimensionadas a 600px máximo lado más largo (manteniendo aspect ratio), codificadas como WebP calidad 85 — tamaño ~50-100 KB desde fotos de celular. `save_image` lanza `ValueError` si no puede decodificar o re-encodificar → la API responde `400` sin persistir nada
-- **PaddleOCR (API 3.x):** It runs over the ALREADY-resized image (600px) saved by `save_image` (`image_path.read_bytes()`), never over raw upload bytes — raw camera photos cause OOM. Constructor: `PaddleOCR(lang="es", device="cpu", use_textline_orientation=True, enable_mkldnn=False)`. `enable_mkldnn=False` is a workaround for the oneDNN/PIR `NotImplementedError` crash in paddlepaddle 3.3.x CPU — do NOT re-enable without bumping paddlepaddle
-- **Lazy imports:** PaddleOCR is imported inside `ocr_text()` only — heavy lib, never at module level
+- **RapidOCR (PP-OCRv6):** It runs over the ALREADY-resized image (600px) saved by `save_image` (`image_path.read_bytes()`), never over raw upload bytes — raw camera photos cause OOM. Constructor `RapidOCR(params={"Rec.lang_type": "es"})` (Spanish rec model); engine is a lazy module-level singleton (`_get_ocr()`) because model loading is expensive. Uses onnxruntime CPU (extra `[ocr]`); opencv-python-headless so no libGL needed
+- **Lazy imports:** RapidOCR is imported inside `_get_ocr()` only — heavy lib, never at module level
 - **Flat package:** Single `app/` directory, no nested sub-packages
 - **Barcodes:** Pyzbar tries raw image first, then preprocessed (blur + Otsu threshold). Accepts 10-digit (ISBN-10) and 13-digit (ISBN-13)
 - **OCR fallback:** Only runs if barcode lookup didn't produce a title. Also extracts ISBN-10/ISBN-13 from OCR text (`extract_isbn`) and persists it when barcode is absent

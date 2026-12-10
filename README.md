@@ -10,7 +10,7 @@ Gestion de inventario de libros via procesamiento inteligente de imagenes. FastA
 | Bot | python-telegram-bot v20+ |
 | DB | SQLite + SQLAlchemy 2.0 |
 | Migraciones | Alembic |
-| Vision | Pyzbar (barras) + PaddleOCR (texto) + OpenCV (redimension WebP) |
+| Vision | Pyzbar (barras) + RapidOCR (texto) + OpenCV (redimension WebP) |
 | Dependencias | uv |
 
 ## Estructura
@@ -77,7 +77,7 @@ Requiere el plugin `podman compose` (`sudo apt install docker-compose-v2`) y el 
 ```bash
 # Instalar dependencias
 uv sync
-uv sync --extra ocr    # solo si necesitas PaddleOCR
+uv sync --extra ocr    # RapidOCR + onnxruntime (baja modelos ONNX la 1ª vez)
 
 # API
 BIBLIOTECA_TELEGRAM_BOT_TOKEN=tu_token uv run uvicorn app.api:app --reload
@@ -114,7 +114,7 @@ Cuando un listado no entra en un mensaje, `/listar` y `/buscar` muestran botones
 
 ## Tests
 
-Los tests no requieren que la API ni el bot esten corriendo ni acceso a red.
+Los tests no requieren que la API ni el bot esten corriendo. Solo la primera corrida de `test_fixtures` con el extra `[ocr]` necesita red (descarga modelos ONNX).
 
 ```bash
 # Correr toda la suite
@@ -141,4 +141,4 @@ uv run ruff check app/ tests/
 
 `tests/test_cleanup.py`: borra solo imagenes huerfanas mas viejas que el umbral y conserva las referenciadas y las recientes.
 
-`tests/test_fixtures.py`: procesa las fotos reales de `tests/fixtures/` (2 libros x 3 fotos) y verifica que se extrae el ISBN. Requiere el extra `[ocr]` (PaddleOCR); **se salta** si no esta instalado — correrlos dentro del contenedor Docker o con `uv sync --extra ocr`.
+`tests/test_fixtures.py`: procesa las fotos reales de `tests/fixtures/` (2 libros x 3 fotos) y verifica que se extrae el ISBN. Requiere el extra `[ocr]` (RapidOCR); **se salta** si no esta instalado — correrlos dentro del contenedor Docker o con `uv sync --extra ocr`.

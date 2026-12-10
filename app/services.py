@@ -68,29 +68,32 @@ def _decode_barcodes(img: np.ndarray) -> list[str]:
     ]
 
 
+_ocr_engine = None
+
+
+def _get_ocr():
+    """RapidOCR singleton: crear el engine carga modelos, no hacerlo por request."""
+    global _ocr_engine
+    if _ocr_engine is None:
+        from rapidocr import RapidOCR  # ponytail: heavy lib, lazy load
+
+        _ocr_engine = RapidOCR(params={"Rec.lang_type": "es"})
+    return _ocr_engine
+
+
 def ocr_text(image_bytes: bytes) -> str:
-    """Extrae el texto de la imagen con PaddleOCR y lo devuelve como lineas separadas.
-    Lazy import: PaddleOCR solo se carga cuando se llama."""
-    from paddleocr import PaddleOCR  # ponytail: heavy lib, lazy load
-
-    ocr = PaddleOCR(
-        lang="es",
-        device="cpu",
-        use_textline_orientation=True,
-        # ponytail: oneDNN/PIR crash en paddlepaddle 3.3.x CPU, re-visitar al subir paddle
-        enable_mkldnn=False,
-    )
-
+    """Extrae el texto de la imagen con RapidOCR y lo devuelve como lineas separadas.
+    Lazy import: el engine solo se carga en la primera llamada."""
     nparr = np.frombuffer(image_bytes, np.uint8)
     img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
     if img is None:
         return ""
 
-    result = ocr.predict(img)
-    if not result:
+    result = _get_ocr()(img)
+    if not result or not result.txts:
         return ""
 
-    return "\n".join(result[0].get("rec_texts") or [])
+    return "\n".join(result.txts)
 
 
 async def lookup_open_library(isbn: str) -> dict[str, str | None] | None:
